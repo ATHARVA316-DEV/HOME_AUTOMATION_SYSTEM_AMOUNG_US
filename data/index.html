@@ -31,6 +31,7 @@
 				white-space: nowrap;
 				transition: all 0.3s ease;
 				cursor: pointer;
+				user-select: none;
 			}
 			.sensor-badge.active-alert {
 				background: rgba(220, 53, 69, 0.9);
@@ -102,6 +103,9 @@
 					</div>
 
 					<div class="control-panel">
+						<label style="color: white; margin-bottom: 20px; display: inline-block; cursor: pointer;">
+							<input type="checkbox" id="edit-mode" onchange="toggleEditMode()" style="appearance: auto; -webkit-appearance: auto; display: inline-block;"> Edit Layout (Drag Badges)
+						</label><br>
 						<button class="button style1" onclick="sendCommand('open_mdoor')">Open Main Door</button>
 						<button class="button style2" onclick="sendCommand('open_vdoor')">Open Visitor Door</button>
 						<button class="button style3" onclick="sendCommand('trigger_alarm')">Sound Alarm</button>
@@ -154,7 +158,7 @@
 				if(data.co2 !== undefined) {
 					document.getElementById("val-co2").innerText = data.co2;
 					const badge = document.getElementById("badge-co2");
-					badge.className = "sensor-badge " + (data.co2 > 1000 ? "active-alert" : "");
+					badge.className = "sensor-badge " + (data.co2 > 600 ? "active-alert" : "");
 				}
 				if(data.temp !== undefined) {
 					document.getElementById("val-temp").innerText = data.temp;
@@ -202,6 +206,61 @@
 			}
 
 			window.onload = initWebSocket;
+
+			// Draggable layout logic
+			let dragging = null;
+
+			function toggleEditMode() {
+				const isEdit = document.getElementById('edit-mode').checked;
+				document.querySelectorAll('.sensor-badge').forEach(badge => {
+					badge.style.cursor = isEdit ? 'move' : 'pointer';
+					// Temporarily disable click handlers when editing
+					if (isEdit) {
+						badge.dataset.onclick = badge.getAttribute('onclick');
+						badge.removeAttribute('onclick');
+					} else {
+						if (badge.dataset.onclick) {
+							badge.setAttribute('onclick', badge.dataset.onclick);
+						}
+					}
+				});
+			}
+
+			document.querySelectorAll('.sensor-badge').forEach(badge => {
+				// Load saved position
+				let savedPos = localStorage.getItem(badge.id + '-pos');
+				if (savedPos) {
+					let parts = savedPos.split(',');
+					badge.style.left = parts[0];
+					badge.style.top = parts[1];
+				}
+
+				badge.addEventListener('mousedown', e => {
+					if (!document.getElementById('edit-mode').checked) return;
+					dragging = badge;
+					e.preventDefault(); // Prevent text selection
+				});
+			});
+
+			document.addEventListener('mousemove', e => {
+				if (dragging) {
+					let container = document.querySelector('.map-container img');
+					let rect = container.getBoundingClientRect();
+					let x = ((e.clientX - rect.left) / rect.width) * 100;
+					let y = ((e.clientY - rect.top) / rect.height) * 100;
+					x = Math.max(0, Math.min(100, x));
+					y = Math.max(0, Math.min(100, y));
+					dragging.style.left = x + '%';
+					dragging.style.top = y + '%';
+				}
+			});
+
+			document.addEventListener('mouseup', () => {
+				if (dragging) {
+					localStorage.setItem(dragging.id + '-pos', dragging.style.left + ',' + dragging.style.top);
+					dragging = null;
+				}
+			});
 		</script>
 	</body>
 </html>
