@@ -1,0 +1,207 @@
+<!DOCTYPE HTML>
+<html>
+	<head>
+		<title>Spaceship Security Dashboard</title>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+		<link rel="stylesheet" href="assets/css/main.css" />
+		<style>
+			.map-container {
+				position: relative;
+				max-width: 800px;
+				margin: 0 auto;
+				padding: 20px;
+			}
+			.map-container img {
+				width: 100%;
+				height: auto;
+				border-radius: 8px;
+				box-shadow: 0 0 20px rgba(0,0,0,0.5);
+			}
+			.sensor-badge {
+				position: absolute;
+				transform: translate(-50%, -50%);
+				padding: 5px 10px;
+				border-radius: 5px;
+				font-size: 0.8em;
+				font-weight: bold;
+				color: white;
+				background: rgba(0, 0, 0, 0.7);
+				border: 2px solid #555;
+				white-space: nowrap;
+				transition: all 0.3s ease;
+				cursor: pointer;
+			}
+			.sensor-badge.active-alert {
+				background: rgba(220, 53, 69, 0.9);
+				border-color: #ff0000;
+				animation: pulse 1s infinite;
+			}
+			.sensor-badge.active-ok {
+				background: rgba(40, 167, 69, 0.9);
+				border-color: #00ff00;
+			}
+			.sensor-badge.active-warn {
+				background: rgba(255, 193, 7, 0.9);
+				border-color: #ffcc00;
+				color: black;
+			}
+			@keyframes pulse {
+				0% { transform: translate(-50%, -50%) scale(1); }
+				50% { transform: translate(-50%, -50%) scale(1.1); }
+				100% { transform: translate(-50%, -50%) scale(1); }
+			}
+			
+			/* Adjust positions to match the PDF */
+			#badge-co2 { top: 12%; left: 42%; }
+			#badge-temp { top: 12%; left: 55%; }
+			#badge-buzzer { top: 35%; left: 63%; }
+			#badge-ultra { top: 32%; left: 28%; }
+			#badge-led { top: 38%; left: 24%; }
+			#badge-vdoor { top: 48%; left: 37%; }
+			#badge-ir { top: 54%; left: 35%; }
+			#badge-tft { top: 76%; left: 33%; }
+			#badge-rfid { top: 76%; left: 58%; }
+			#badge-mdoor { top: 88%; left: 65%; }
+
+			.control-panel {
+				margin-top: 30px;
+				text-align: center;
+			}
+			.control-panel button {
+				margin: 5px;
+			}
+		</style>
+	</head>
+	<body class="homepage is-preload">
+		<div id="page-wrapper">
+			<section id="header" class="wrapper">
+				<div id="logo">
+					<h1><a href="index.html">Spaceship Security</a></h1>
+					<p>Real-time telemetry and access control</p>
+				</div>
+			</section>
+
+			<section id="main" class="wrapper style2">
+				<div class="title">Command Center</div>
+				<div class="container">
+					<div class="map-container">
+						<img src="spaceship.jpg" alt="Spaceship Deck Plan" />
+						
+						<!-- Badges corresponding to PDF locations -->
+						<div id="badge-co2" class="sensor-badge">CO2: <span id="val-co2">--</span></div>
+						<div id="badge-temp" class="sensor-badge">T: <span id="val-temp">--</span>°C H: <span id="val-hum">--</span>%</div>
+						<div id="badge-buzzer" class="sensor-badge" onclick="sendCommand('toggle_buzzer')">Buzzer: <span id="val-buzzer">OFF</span></div>
+						<div id="badge-ultra" class="sensor-badge">Ultra: <span id="val-ultra">--</span>cm</div>
+						<div id="badge-led" class="sensor-badge">LED: <span id="val-led">OFF</span></div>
+						<div id="badge-vdoor" class="sensor-badge" onclick="sendCommand('toggle_vdoor')">Vis Door: <span id="val-vdoor">CLOSED</span></div>
+						<div id="badge-ir" class="sensor-badge">IR: <span id="val-ir">CLEAR</span></div>
+						<div id="badge-tft" class="sensor-badge">TFT Menu: <span id="val-tft">Main</span></div>
+						<div id="badge-rfid" class="sensor-badge">RFID: <span id="val-rfid">Waiting</span></div>
+						<div id="badge-mdoor" class="sensor-badge" onclick="sendCommand('toggle_mdoor')">Main Door: <span id="val-mdoor">CLOSED</span></div>
+					</div>
+
+					<div class="control-panel">
+						<button class="button style1" onclick="sendCommand('open_mdoor')">Open Main Door</button>
+						<button class="button style2" onclick="sendCommand('open_vdoor')">Open Visitor Door</button>
+						<button class="button style3" onclick="sendCommand('trigger_alarm')">Sound Alarm</button>
+					</div>
+				</div>
+			</section>
+
+			<section id="footer" class="wrapper">
+				<div class="title">System Status</div>
+				<div class="container">
+					<p id="ws-status">Connecting to Telemetry Stream...</p>
+				</div>
+			</section>
+		</div>
+
+		<script src="assets/js/jquery.min.js"></script>
+		<script src="assets/js/jquery.dropotron.min.js"></script>
+		<script src="assets/js/browser.min.js"></script>
+		<script src="assets/js/breakpoints.min.js"></script>
+		<script src="assets/js/util.js"></script>
+		<script src="assets/js/main.js"></script>
+		<script>
+			let ws;
+			function initWebSocket() {
+				const wsUri = `ws://${window.location.hostname}/ws`;
+				ws = new WebSocket(wsUri);
+				
+				ws.onopen = function() {
+					document.getElementById("ws-status").innerText = "Connected to Spaceship Telemetry (WebSocket)";
+					document.getElementById("ws-status").style.color = "#00ff00";
+				};
+				
+				ws.onclose = function() {
+					document.getElementById("ws-status").innerText = "Disconnected. Reconnecting...";
+					document.getElementById("ws-status").style.color = "red";
+					setTimeout(initWebSocket, 2000);
+				};
+				
+				ws.onmessage = function(event) {
+					try {
+						const data = JSON.parse(event.data);
+						updateDashboard(data);
+					} catch(e) {
+						console.error("Invalid WS Data: ", event.data);
+					}
+				};
+			}
+
+			function updateDashboard(data) {
+				if(data.co2 !== undefined) {
+					document.getElementById("val-co2").innerText = data.co2;
+					const badge = document.getElementById("badge-co2");
+					badge.className = "sensor-badge " + (data.co2 > 1000 ? "active-alert" : "");
+				}
+				if(data.temp !== undefined) {
+					document.getElementById("val-temp").innerText = data.temp;
+					document.getElementById("val-hum").innerText = data.hum;
+					const badge = document.getElementById("badge-temp");
+					badge.className = "sensor-badge " + (data.temp > 30 ? "active-alert" : "");
+				}
+				if(data.buzzer !== undefined) {
+					document.getElementById("val-buzzer").innerText = data.buzzer ? "ON" : "OFF";
+					document.getElementById("badge-buzzer").className = "sensor-badge " + (data.buzzer ? "active-alert" : "");
+				}
+				if(data.ultra !== undefined) {
+					document.getElementById("val-ultra").innerText = data.ultra;
+					document.getElementById("badge-ultra").className = "sensor-badge " + (data.ultra < 20 ? "active-alert" : "");
+				}
+				if(data.led !== undefined) {
+					document.getElementById("val-led").innerText = data.led ? "ON" : "OFF";
+					document.getElementById("badge-led").className = "sensor-badge " + (data.led ? "active-warn" : "");
+				}
+				if(data.vdoor !== undefined) {
+					document.getElementById("val-vdoor").innerText = data.vdoor ? "OPEN" : "CLOSED";
+					document.getElementById("badge-vdoor").className = "sensor-badge " + (data.vdoor ? "active-ok" : "");
+				}
+				if(data.ir !== undefined) {
+					document.getElementById("val-ir").innerText = data.ir ? "DETECTED" : "CLEAR";
+					document.getElementById("badge-ir").className = "sensor-badge " + (data.ir ? "active-warn" : "");
+				}
+				if(data.mdoor !== undefined) {
+					document.getElementById("val-mdoor").innerText = data.mdoor ? "OPEN" : "CLOSED";
+					document.getElementById("badge-mdoor").className = "sensor-badge " + (data.mdoor ? "active-ok" : "");
+				}
+				if(data.rfid !== undefined) {
+					document.getElementById("val-rfid").innerText = data.rfid;
+					document.getElementById("badge-rfid").className = "sensor-badge " + (data.rfid === "AUTHORIZED" ? "active-ok" : (data.rfid === "DENIED" ? "active-alert" : ""));
+				}
+				if(data.tft !== undefined) {
+					document.getElementById("val-tft").innerText = data.tft;
+				}
+			}
+
+			function sendCommand(cmd) {
+				if(ws && ws.readyState === WebSocket.OPEN) {
+					ws.send(JSON.stringify({command: cmd}));
+				}
+			}
+
+			window.onload = initWebSocket;
+		</script>
+	</body>
+</html>
