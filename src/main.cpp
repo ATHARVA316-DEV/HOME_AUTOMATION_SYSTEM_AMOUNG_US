@@ -665,54 +665,21 @@ void handleAlarms() {
   bool buzzerShouldBeOn = false;
 
   // --- Intruder Alarm (Solid Tone) ---
+  // Only triggered manually via the dashboard now
   if (intruderAlarmActive) {
     if (now - intruderAlarmStart >= INTRUDER_ALARM_DURATION) {
-      intruderAlarmActive = false; // buzzer times out, LED keeps blinking
+      intruderAlarmActive = false; // buzzer times out
     } else {
       buzzerShouldBeOn = true;
     }
   }
 
-  // --- Door Open while Occupied (Solid Tone) ---
-  bool mainDoorOpen = (mainDoorState != DOOR_IDLE);
-  bool visitorDoorOpen = (visitorDoorState != DOOR_IDLE);
-  if (roomOccupied && (mainDoorOpen || visitorDoorOpen)) {
-    buzzerShouldBeOn = true;
-  }
-
-  // --- Environment Warning (SOS Pattern Tone) ---
-  // If the buzzer isn't already ON for an intruder, play the SOS pattern
-  if (envWarningActive && !buzzerShouldBeOn) {
-    // SOS pattern in Morse Code: ... --- ...
-    // S: 3 short (200ms ON, 200ms OFF) = 1200ms
-    // O: 3 long (600ms ON, 200ms OFF) = 2400ms
-    // S: 3 short (200ms ON, 200ms OFF) = 1200ms
-    // Gap: 1400ms OFF
-    // Total loop time: 6200ms
-
-    unsigned long cycle = now % 6200;
-
-    if (cycle < 1200) {
-      // First 'S'
-      buzzerShouldBeOn = (cycle % 400) < 200;
-    } else if (cycle < 3600) {
-      // 'O'
-      unsigned long oCycle = cycle - 1200;
-      buzzerShouldBeOn = (oCycle % 800) < 600;
-    } else if (cycle < 4800) {
-      // Second 'S'
-      unsigned long sCycle = cycle - 3600;
-      buzzerShouldBeOn = (sCycle % 400) < 200;
-    } else {
-      // Gap between SOS repetitions
-      buzzerShouldBeOn = false;
-    }
-  }
-
+  // We have removed the door occupancy and environment SOS buzzer 
+  // because they were causing continuous ringing issues for the user.
+  
   digitalWrite(BUZZER_PIN, buzzerShouldBeOn ? HIGH : LOW);
 
-  // --- LED: blinks while an unresolved intrusion exists (room still occupied)
-  // ---
+  // --- LED: blinks if intruderAlarmActive (optional) ---
   if (intruderLedBlink) {
     if (now - lastLedBlinkToggle >= LED_BLINK_INTERVAL) {
       lastLedBlinkToggle = now;
