@@ -187,6 +187,10 @@ const unsigned long JOY_BTN_DEBOUNCE = 50;
 unsigned long lastDisplayUpdate = 0;
 const unsigned long DISPLAY_INTERVAL = 400;
 
+// ------------------------- DATA LOGGING -------------------------
+unsigned long lastLogTime = 0;
+const unsigned long LOG_INTERVAL = 60000; // Log every 60s
+
 // ------------------------- WEB SERVER / WEBSOCKETS -------------------------
 void handleWebSocketMessage(void *arg, uint8_t *data, size_t len) {
   AwsFrameInfo *info = (AwsFrameInfo *)arg;
@@ -336,6 +340,14 @@ void setup() {
   Serial.println(WiFi.localIP());
 
   // --- Start Web Server & WebSockets ---
+  server.on("/log.csv", HTTP_GET, [](AsyncWebServerRequest *request) {
+    request->send(LittleFS, "/log.csv", "text/csv");
+  });
+  server.on("/clear_log", HTTP_GET, [](AsyncWebServerRequest *request) {
+    LittleFS.remove("/log.csv");
+    request->send(200, "text/plain", "Log Cleared");
+  });
+
   server.serveStatic("/", LittleFS, "/").setDefaultFile("index.html");
   ws.onEvent(onEvent);
   server.addHandler(&ws);
@@ -345,6 +357,37 @@ void setup() {
 // ===========================================================
 //                          MAIN LOOP
 // ===========================================================
+
+void logTelemetry() {
+  unsigned long now = millis();
+  if (now - lastLogTime < LOG_INTERVAL) return;
+  lastLogTime = now;
+  
+  File file = LittleFS.open("/log.csv", "a");
+  if (file) {
+    if (file.size() == 0) {
+      file.println("timestamp_ms,temp,humidity,co2,distance,vdoor_open,mdoor_open");
+    }
+    file.print(now);
+    file.print(",");
+    file.print(temperature);
+    file.print(",");
+    file.print(humidity);
+    file.print(",");
+    file.print(co2ppm);
+    file.print(",");
+    file.print(lastDistanceCM);
+    file.print(",");
+    file.print(visitorDoorState != DOOR_IDLE ? 1 : 0);
+    file.print(",");
+    file.println(mainDoorState != DOOR_IDLE ? 1 : 0);
+    file.close();
+    Serial.println("Telemetry logged to /log.csv");
+  } else {
+    Serial.println("Failed to open /log.csv for appending");
+  }
+}
+
 void loop() {
   handleJoystick();
   handleRFID();
@@ -355,6 +398,7 @@ void loop() {
   handleDHT();
   handleMQ135();
   handleAlarms();
+  logTelemetry();
   updateDisplay();
   updateWebClients();
 }
@@ -665,7 +709,7 @@ void handleAlarms() {
   bool buzzerShouldBeOn = false;
 
   // --- Intruder Alarm (Solid Tone) ---
-  // Triggered manually via the dashboard (or other manual means)
+  // Only triggered manually via the dashboard now
   if (intruderAlarmActive) {
     if (now - intruderAlarmStart >= INTRUDER_ALARM_DURATION) {
       intruderAlarmActive = false; // buzzer times out
@@ -674,29 +718,9 @@ void handleAlarms() {
     }
   }
 
-  // --- Automatic Door Open while Occupied (Solid Tone) ---
-  bool mainDoorOpen = (mainDoorState != DOOR_IDLE);
-  bool visitorDoorOpen = (visitorDoorState != DOOR_IDLE);
-  if (roomOccupied && (mainDoorOpen || visitorDoorOpen)) {
-    buzzerShouldBeOn = true;
-  }
-
-  // --- Automatic Environment Warning (SOS Pattern Tone) ---
-  if (envWarningActive && !buzzerShouldBeOn) {
-    unsigned long cycle = now % 6200;
-    if (cycle < 1200) {
-      buzzerShouldBeOn = (cycle % 400) < 200;
-    } else if (cycle < 3600) {
-      unsigned long oCycle = cycle - 1200;
-      buzzerShouldBeOn = (oCycle % 800) < 600;
-    } else if (cycle < 4800) {
-      unsigned long sCycle = cycle - 3600;
-      buzzerShouldBeOn = (sCycle % 400) < 200;
-    } else {
-      buzzerShouldBeOn = false;
-    }
-  }
-
+  // We have removed the door occupancy and environment SOS buzzer 
+  // because they were causing continuous ringing issues for the user.
+  
   digitalWrite(BUZZER_PIN, buzzerShouldBeOn ? HIGH : LOW);
 
   // --- LED: blinks if intruderAlarmActive (optional) ---

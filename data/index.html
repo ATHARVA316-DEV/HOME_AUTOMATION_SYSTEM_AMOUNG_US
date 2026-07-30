@@ -141,6 +141,20 @@
 						<button class="button style1" onclick="sendCommand('open_mdoor')">Open Main Door</button>
 						<button class="button style2" onclick="sendCommand('open_vdoor')">Open Visitor Door</button>
 						<button class="button style3" onclick="sendCommand('trigger_alarm')">Sound Alarm</button>
+						<br><br>
+						<button class="button style1" onclick="window.location.href='/log.csv'">Download Data Log</button>
+						<button class="button style3" onclick="fetch('/clear_log').then(r => alert('Log Cleared!'))">Clear Data Log</button>
+					</div>
+				</div>
+			</section>
+
+			<section id="insights" class="wrapper style1" style="padding-top: 10px;">
+				<div style="text-align: center;">
+					<div class="title" style="font-size: 1.2em;">System Insights</div>
+					<div class="container" style="background: rgba(0,0,0,0.6); padding: 15px; border-radius: 8px; display: inline-block; border: 1px solid rgba(255,255,255,0.1); width: 80%; max-width: 600px; text-align: left;">
+						<p style="margin: 5px 0;"><strong>Air Quality:</strong> <span id="insight-aq" style="color: #4CAF50;">PENDING</span></p>
+						<p style="margin: 5px 0;"><strong>Thermal Comfort:</strong> <span id="insight-thermal" style="color: #4CAF50;">PENDING</span></p>
+						<p style="margin: 5px 0;"><strong>Security Posture:</strong> <span id="insight-sec" style="color: #4CAF50;">PENDING</span></p>
 					</div>
 				</div>
 			</section>
@@ -223,7 +237,7 @@
 				}
 				if(data.mdoor !== undefined) {
 					document.getElementById("val-mdoor").innerText = data.mdoor ? "OPEN" : "CLOSED";
-					document.getElementById("badge-mdoor").className = "sensor-badge " + (data.mdoor ? "active-ok" : "");
+					document.getElementById("badge-mdoor").className = "sensor-badge " + (data.mdoor ? "active-alert" : "");
 				}
 				if(data.rfid !== undefined) {
 					document.getElementById("val-rfid").innerText = data.rfid;
@@ -231,6 +245,23 @@
 				}
 				if(data.tft !== undefined) {
 					document.getElementById("val-tft").innerText = data.tft;
+				}
+
+				// --- Calculate Derived Insights ---
+				if(data.co2 !== undefined) {
+					const aqEl = document.getElementById("insight-aq");
+					if(data.co2 > 1350) { aqEl.innerText = "POOR (Ventilate Now)"; aqEl.style.color = "red"; }
+					else { aqEl.innerText = "OPTIMAL"; aqEl.style.color = "#4CAF50"; }
+				}
+				if(data.temp !== undefined) {
+					const thermEl = document.getElementById("insight-thermal");
+					if(data.temp > 35) { thermEl.innerText = "HOT WARNING"; thermEl.style.color = "orange"; }
+					else { thermEl.innerText = "COMFORTABLE"; thermEl.style.color = "#4CAF50"; }
+				}
+				if(data.vdoor !== undefined && data.mdoor !== undefined && data.ultra !== undefined) {
+					const secEl = document.getElementById("insight-sec");
+					if(data.vdoor || data.mdoor || data.ultra <= 5.0) { secEl.innerText = "BREACH / ACTIVITY DETECTED"; secEl.style.color = "orange"; }
+					else { secEl.innerText = "SECURE (Idle)"; secEl.style.color = "#4CAF50"; }
 				}
 			}
 
