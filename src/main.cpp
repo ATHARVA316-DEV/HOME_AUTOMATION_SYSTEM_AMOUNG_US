@@ -161,7 +161,7 @@ const unsigned long MQ135_INTERVAL = 1000;
 
 const float TEMP_THRESHOLD = 35.0;
 const float HUMIDITY_THRESHOLD = 80.0;
-const int CO2_THRESHOLD = 1000;
+const int CO2_THRESHOLD = 600;
 
 bool envWarningActive = false;
 String envWarningText = "";
@@ -557,9 +557,12 @@ void handleUltrasonic() {
   } else {
     // Room now empty
     personEntered = false;
-    intruderLedBlink = false;
-    intruderAlarmActive = false;
-    digitalWrite(LED_PIN, LOW);
+    
+    // Do not cancel the alarm or the blinking LED just because they stepped away!
+    // The alarm will naturally time out in handleAlarms() after 10s.
+    if (!intruderLedBlink) {
+        digitalWrite(LED_PIN, LOW);
+    }
   }
   screenDirty = true;
 }
