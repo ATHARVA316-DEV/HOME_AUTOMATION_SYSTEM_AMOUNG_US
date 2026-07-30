@@ -665,7 +665,7 @@ void handleAlarms() {
   bool buzzerShouldBeOn = false;
 
   // --- Intruder Alarm (Solid Tone) ---
-  // Only triggered manually via the dashboard now
+  // Triggered manually via the dashboard (or other manual means)
   if (intruderAlarmActive) {
     if (now - intruderAlarmStart >= INTRUDER_ALARM_DURATION) {
       intruderAlarmActive = false; // buzzer times out
@@ -674,9 +674,29 @@ void handleAlarms() {
     }
   }
 
-  // We have removed the door occupancy and environment SOS buzzer 
-  // because they were causing continuous ringing issues for the user.
-  
+  // --- Automatic Door Open while Occupied (Solid Tone) ---
+  bool mainDoorOpen = (mainDoorState != DOOR_IDLE);
+  bool visitorDoorOpen = (visitorDoorState != DOOR_IDLE);
+  if (roomOccupied && (mainDoorOpen || visitorDoorOpen)) {
+    buzzerShouldBeOn = true;
+  }
+
+  // --- Automatic Environment Warning (SOS Pattern Tone) ---
+  if (envWarningActive && !buzzerShouldBeOn) {
+    unsigned long cycle = now % 6200;
+    if (cycle < 1200) {
+      buzzerShouldBeOn = (cycle % 400) < 200;
+    } else if (cycle < 3600) {
+      unsigned long oCycle = cycle - 1200;
+      buzzerShouldBeOn = (oCycle % 800) < 600;
+    } else if (cycle < 4800) {
+      unsigned long sCycle = cycle - 3600;
+      buzzerShouldBeOn = (sCycle % 400) < 200;
+    } else {
+      buzzerShouldBeOn = false;
+    }
+  }
+
   digitalWrite(BUZZER_PIN, buzzerShouldBeOn ? HIGH : LOW);
 
   // --- LED: blinks if intruderAlarmActive (optional) ---
