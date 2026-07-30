@@ -161,7 +161,7 @@ const unsigned long MQ135_INTERVAL = 1000;
 
 const float TEMP_THRESHOLD = 35.0;
 const float HUMIDITY_THRESHOLD = 80.0;
-const int CO2_THRESHOLD = 600;
+const int CO2_THRESHOLD = 1350;
 
 bool envWarningActive = false;
 String envWarningText = "";
@@ -538,32 +538,15 @@ void handleUltrasonic() {
   lastUltrasonicRead = now;
 
   lastDistanceCM = readDistanceCM();
-  roomOccupied = (lastDistanceCM > 0 && lastDistanceCM < INTRUSION_DISTANCE_CM);
-
-  if (roomOccupied) {
-    if (personEntered) {
-      // Legal occupant
-      intruderAlarmActive = false;
-      intruderLedBlink = false;
-      digitalWrite(LED_PIN, HIGH); // steady ON = occupied, authorized
-    } else {
-      // Someone present without RFID unlock -> intruder
-      if (!intruderAlarmActive && !intruderLedBlink) {
-        intruderAlarmActive = true;
-        intruderAlarmStart = now;
-        intruderLedBlink = true;
-      }
-    }
+  
+  if (lastDistanceCM > 0 && lastDistanceCM <= 5.0) {
+    digitalWrite(LED_PIN, HIGH);
+    roomOccupied = true;
   } else {
-    // Room now empty
-    personEntered = false;
-    
-    // Do not cancel the alarm or the blinking LED just because they stepped away!
-    // The alarm will naturally time out in handleAlarms() after 10s.
-    if (!intruderLedBlink) {
-        digitalWrite(LED_PIN, LOW);
-    }
+    digitalWrite(LED_PIN, LOW);
+    roomOccupied = false;
   }
+
   screenDirty = true;
 }
 

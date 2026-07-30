@@ -192,7 +192,7 @@
 				if(data.co2 !== undefined) {
 					document.getElementById("val-co2").innerText = data.co2;
 					const badge = document.getElementById("badge-co2");
-					badge.className = "sensor-badge " + (data.co2 > 600 ? "active-alert" : "");
+					badge.className = "sensor-badge " + (data.co2 > 1350 ? "active-alert" : "");
 				}
 				if(data.temp !== undefined) {
 					document.getElementById("val-temp").innerText = data.temp;
