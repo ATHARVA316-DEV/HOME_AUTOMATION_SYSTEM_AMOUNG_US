@@ -164,7 +164,8 @@
 		<script>
 			let ws;
 			function initWebSocket() {
-				const wsUri = `ws://${window.location.hostname}/ws`;
+				const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+				const wsUri = `${protocol}//${window.location.host}/ws`;
 				ws = new WebSocket(wsUri);
 				
 				ws.onopen = function() {
