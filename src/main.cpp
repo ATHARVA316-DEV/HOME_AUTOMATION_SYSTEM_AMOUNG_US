@@ -120,7 +120,7 @@ enum DoorState { DOOR_IDLE, DOOR_OPENING, DOOR_HOLD, DOOR_CLOSING };
 
 DoorState mainDoorState = DOOR_IDLE;
 unsigned long mainDoorTimer = 0;
-const unsigned long DOOR_HOLD_TIME = 3500; // main (RFID) door stays open 3-4s
+const unsigned long DOOR_HOLD_TIME = 3000; // main (RFID) door stays open 3s
 
 DoorState visitorDoorState = DOOR_IDLE;
 unsigned long visitorDoorTimer = 0;
@@ -141,6 +141,7 @@ bool intruderAlarmActive = false;
 unsigned long intruderAlarmStart = 0;
 const unsigned long INTRUDER_ALARM_DURATION = 10000; // 10 sec buzzer
 bool intruderLedBlink = false; // LED keeps blinking until room empty
+bool manualBuzzerActive = false;
 
 unsigned long lastLedBlinkToggle = 0;
 const unsigned long LED_BLINK_INTERVAL = 300;
@@ -202,16 +203,16 @@ void handleWebSocketMessage(void *arg, uint8_t *data, size_t len) {
     if (!error) {
       if (doc.containsKey("command")) {
         String cmd = doc["command"].as<String>();
-        if (cmd == "open_mdoor") {
-          mainDoorState = DOOR_OPENING;
-          mainDoorTimer = millis();
-          doorServo.write(90);
-        } else if (cmd == "open_vdoor") {
-          visitorDoorState = DOOR_OPENING;
-          visitorDoorTimer = millis();
-          visitorServo.write(90);
+        if (cmd == "open_mdoor" || cmd == "toggle_mdoor") {
+          if (mainDoorState == DOOR_IDLE) {
+            mainDoorState = DOOR_OPENING;
+          }
+        } else if (cmd == "open_vdoor" || cmd == "toggle_vdoor") {
+          if (visitorDoorState == DOOR_IDLE) {
+            visitorDoorState = DOOR_OPENING;
+          }
         } else if (cmd == "toggle_buzzer") {
-          envWarningActive = !envWarningActive;
+          manualBuzzerActive = !manualBuzzerActive;
         } else if (cmd == "trigger_alarm") {
           intruderAlarmActive = true;
           intruderAlarmStart = millis();
@@ -237,9 +238,9 @@ void updateWebClients() {
       doc["co2"] = co2ppm;
       doc["temp"] = temperature;
       doc["hum"] = humidity;
-      doc["buzzer"] = intruderAlarmActive || envWarningActive;
+      doc["buzzer"] = intruderAlarmActive || manualBuzzerActive || (temperature > TEMP_THRESHOLD) || (co2ppm > CO2_THRESHOLD);
       doc["ultra"] = lastDistanceCM;
-      doc["led"] = intruderLedBlink;
+      doc["led"] = (digitalRead(LED_PIN) == HIGH);
       doc["vdoor"] = (visitorDoorState != DOOR_IDLE);
       doc["ir"] = visitorDetected;
       doc["mdoor"] = (mainDoorState != DOOR_IDLE);
@@ -285,7 +286,7 @@ void setup() {
   pinMode(LED_PIN, OUTPUT);
   pinMode(JOY_SW, INPUT_PULLUP);
 
-  digitalWrite(BUZZER_PIN, LOW);
+  digitalWrite(BUZZER_PIN, HIGH); // For active-low buzzer, HIGH is silent
   digitalWrite(LED_PIN, LOW);
 
   SPI.begin();
@@ -709,7 +710,6 @@ void handleAlarms() {
   bool buzzerShouldBeOn = false;
 
   // --- Intruder Alarm (Solid Tone) ---
-  // Only triggered manually via the dashboard now
   if (intruderAlarmActive) {
     if (now - intruderAlarmStart >= INTRUDER_ALARM_DURATION) {
       intruderAlarmActive = false; // buzzer times out
@@ -718,10 +718,18 @@ void handleAlarms() {
     }
   }
 
-  // We have removed the door occupancy and environment SOS buzzer 
-  // because they were causing continuous ringing issues for the user.
-  
-  digitalWrite(BUZZER_PIN, buzzerShouldBeOn ? HIGH : LOW);
+  // --- Manual Buzzer Toggle from Web Panel ---
+  if (manualBuzzerActive) {
+    buzzerShouldBeOn = true;
+  }
+
+  // --- Environmental emergencies: CO2 > 1350 or Temp > 35 ---
+  if (temperature > TEMP_THRESHOLD || co2ppm > CO2_THRESHOLD) {
+    buzzerShouldBeOn = true;
+  }
+
+  // Only apply alarm digitalWrite
+  digitalWrite(BUZZER_PIN, buzzerShouldBeOn ? LOW : HIGH); // For active-low buzzer, LOW is sound, HIGH is silent
 
   // --- LED: blinks if intruderAlarmActive (optional) ---
   if (intruderLedBlink) {

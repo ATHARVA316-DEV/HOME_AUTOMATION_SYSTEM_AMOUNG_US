@@ -1,332 +1,425 @@
 <!DOCTYPE HTML>
 <html>
-	<head>
-		<title>Spaceship Security Dashboard</title>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
-		<link rel="stylesheet" href="assets/css/main.css" />
-		<style>
-			body {
-				background: radial-gradient(circle at center, #111a24 0%, #030407 100%) !important;
-				background-attachment: fixed !important;
-				color: #e0e0e0 !important;
-			}
-			
-			/* Override template white sections */
-			#header, #main, #footer, .wrapper.style1, .wrapper.style2, .wrapper.style3 {
-				background-color: transparent !important;
+
+<head>
+	<title>Spaceship Security Dashboard</title>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<link rel="stylesheet" href="assets/css/main.css" />
+	<style>
+		body {
+			background: radial-gradient(circle at center, #111a24 0%, #030407 100%) !important;
+			background-attachment: fixed !important;
+			color: #e0e0e0 !important;
+		}
+
+		/* Override template white sections */
+		#header,
+		#main,
+		#footer,
+		.wrapper.style1,
+		.wrapper.style2,
+		.wrapper.style3 {
+			background-color: transparent !important;
+		}
+
+		#header h1 a {
+			color: #00e5ff !important;
+			text-shadow: 0 0 15px rgba(0, 229, 255, 0.6);
+		}
+
+		#header p {
+			color: #8892b0 !important;
+		}
+
+		.title {
+			color: #00e5ff !important;
+			background: rgba(0, 229, 255, 0.1) !important;
+			padding: 10px 20px;
+			border-radius: 5px;
+			display: inline-block;
+			margin-bottom: 20px;
+			border: 1px solid rgba(0, 229, 255, 0.3);
+		}
+
+		.map-container {
+			position: relative;
+			max-width: 800px;
+			margin: 0 auto;
+			padding: 20px;
+			background: rgba(0, 0, 0, 0.4);
+			border-radius: 12px;
+			box-shadow: 0 0 30px rgba(0, 229, 255, 0.1);
+			border: 1px solid rgba(255, 255, 255, 0.1);
+		}
+
+		.map-container img {
+			width: 100%;
+			height: auto;
+			border-radius: 8px;
+			box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+		}
+
+		.sensor-badge {
+			position: absolute;
+			transform: translate(-50%, -50%);
+			padding: 5px 10px;
+			border-radius: 5px;
+			font-size: 0.8em;
+			font-weight: bold;
+			color: white;
+			background: rgba(0, 0, 0, 0.7);
+			border: 2px solid #555;
+			white-space: nowrap;
+			transition: all 0.3s ease;
+			cursor: pointer;
+			user-select: none;
+		}
+
+		.sensor-badge.active-alert {
+			background: rgba(220, 53, 69, 0.9);
+			border-color: #ff0000;
+			animation: pulse 1s infinite;
+		}
+
+		.sensor-badge.active-ok {
+			background: rgba(40, 167, 69, 0.9);
+			border-color: #00ff00;
+		}
+
+		.sensor-badge.active-warn {
+			background: rgba(255, 193, 7, 0.9);
+			border-color: #ffcc00;
+			color: black;
+		}
+
+		@keyframes pulse {
+			0% {
+				transform: translate(-50%, -50%) scale(1);
 			}
 
-			#header h1 a {
-				color: #00e5ff !important;
-				text-shadow: 0 0 15px rgba(0, 229, 255, 0.6);
-			}
-			#header p {
-				color: #8892b0 !important;
-			}
-			.title {
-				color: #00e5ff !important;
-				background: rgba(0, 229, 255, 0.1) !important;
-				padding: 10px 20px;
-				border-radius: 5px;
-				display: inline-block;
-				margin-bottom: 20px;
-				border: 1px solid rgba(0, 229, 255, 0.3);
+			50% {
+				transform: translate(-50%, -50%) scale(1.1);
 			}
 
-			.map-container {
-				position: relative;
-				max-width: 800px;
-				margin: 0 auto;
-				padding: 20px;
-				background: rgba(0,0,0,0.4);
-				border-radius: 12px;
-				box-shadow: 0 0 30px rgba(0,229,255,0.1);
-				border: 1px solid rgba(255,255,255,0.1);
+			100% {
+				transform: translate(-50%, -50%) scale(1);
 			}
-			.map-container img {
-				width: 100%;
-				height: auto;
-				border-radius: 8px;
-				box-shadow: 0 0 20px rgba(0,0,0,0.5);
-			}
-			.sensor-badge {
-				position: absolute;
-				transform: translate(-50%, -50%);
-				padding: 5px 10px;
-				border-radius: 5px;
-				font-size: 0.8em;
-				font-weight: bold;
-				color: white;
-				background: rgba(0, 0, 0, 0.7);
-				border: 2px solid #555;
-				white-space: nowrap;
-				transition: all 0.3s ease;
-				cursor: pointer;
-				user-select: none;
-			}
-			.sensor-badge.active-alert {
-				background: rgba(220, 53, 69, 0.9);
-				border-color: #ff0000;
-				animation: pulse 1s infinite;
-			}
-			.sensor-badge.active-ok {
-				background: rgba(40, 167, 69, 0.9);
-				border-color: #00ff00;
-			}
-			.sensor-badge.active-warn {
-				background: rgba(255, 193, 7, 0.9);
-				border-color: #ffcc00;
-				color: black;
-			}
-			@keyframes pulse {
-				0% { transform: translate(-50%, -50%) scale(1); }
-				50% { transform: translate(-50%, -50%) scale(1.1); }
-				100% { transform: translate(-50%, -50%) scale(1); }
-			}
-			
-			/* Positions matched to "sensors location spaceship.pdf" annotations */
-			#badge-co2   { top: 15%; left: 35%; }  /* Kitchen/lab room – top-left area */
-			#badge-temp  { top: 8%;  left: 58%; }  /* Top-right room near monitors */
-			#badge-buzzer{ top: 30%; left: 72%; }  /* Right corridor wall */
-			#badge-ultra { top: 42%; left: 12%; }  /* Left side near bathroom */
-			#badge-led   { top: 32%; left: 8%;  }  /* Small room far-left */
-			#badge-vdoor { top: 55%; left: 40%; }  /* Doorway between meeting room & corridor */
-			#badge-ir    { top: 42%; left: 32%; }  /* Joystick area near round table */
-			#badge-tft   { top: 68%; left: 28%; }  /* Bottom-left corridor with display panels */
-			#badge-rfid  { top: 88%; left: 52%; }  /* Bottom entrance hallway */
-			#badge-mdoor { top: 72%; left: 72%; }  /* Bottom-right entrance servo door */
+		}
 
-			.control-panel {
-				margin-top: 30px;
-				text-align: center;
-			}
-			.control-panel button {
-				margin: 5px;
-			}
-		</style>
-	</head>
-	<body class="homepage is-preload">
-		<div id="page-wrapper">
-			<section id="header" class="wrapper">
-				<div id="logo">
-					<h1><a href="index.html">Spaceship Security</a></h1>
-					<p>Real-time telemetry and access control</p>
+		/* Positions matched to "sensors location spaceship.pdf" annotations */
+		#badge-co2 {
+			top: 15%;
+			left: 35%;
+		}
+
+		/* Kitchen/lab room – top-left area */
+		#badge-temp {
+			top: 8%;
+			left: 58%;
+		}
+
+		/* Top-right room near monitors */
+		#badge-buzzer {
+			top: 30%;
+			left: 72%;
+		}
+
+		/* Right corridor wall */
+		#badge-ultra {
+			top: 42%;
+			left: 12%;
+		}
+
+		/* Left side near bathroom */
+		#badge-led {
+			top: 32%;
+			left: 8%;
+		}
+
+		/* Small room far-left */
+		#badge-vdoor {
+			top: 55%;
+			left: 40%;
+		}
+
+		/* Doorway between meeting room & corridor */
+		#badge-ir {
+			top: 42%;
+			left: 32%;
+		}
+
+		/* Joystick area near round table */
+		#badge-tft {
+			top: 68%;
+			left: 28%;
+		}
+
+		/* Bottom-left corridor with display panels */
+		#badge-rfid {
+			top: 88%;
+			left: 52%;
+		}
+
+		/* Bottom entrance hallway */
+		#badge-mdoor {
+			top: 72%;
+			left: 72%;
+		}
+
+		/* Bottom-right entrance servo door */
+
+		.control-panel {
+			margin-top: 30px;
+			text-align: center;
+		}
+
+		.control-panel button {
+			margin: 5px;
+		}
+	</style>
+</head>
+
+<body class="homepage is-preload">
+	<div id="page-wrapper">
+		<section id="header" class="wrapper">
+			<div id="logo">
+				<h1><a href="index.html">Spaceship Security</a></h1>
+				<p>Real-time telemetry and access control</p>
+			</div>
+		</section>
+
+		<section id="main" class="wrapper style2">
+			<div class="title">Command Center</div>
+			<div class="container">
+				<div class="map-container">
+					<img src="spaceship.jpg" alt="Spaceship Deck Plan" />
+
+					<!-- Badges corresponding to PDF locations -->
+					<div id="badge-co2" class="sensor-badge">CO2: <span id="val-co2">--</span></div>
+					<div id="badge-temp" class="sensor-badge">T: <span id="val-temp">--</span>°C H: <span
+							id="val-hum">--</span>%</div>
+					<div id="badge-buzzer" class="sensor-badge" onclick="sendCommand('toggle_buzzer')">Buzzer: <span
+							id="val-buzzer">OFF</span></div>
+					<div id="badge-ultra" class="sensor-badge">Ultra: <span id="val-ultra">--</span>cm</div>
+					<div id="badge-led" class="sensor-badge">LED: <span id="val-led">OFF</span></div>
+					<div id="badge-vdoor" class="sensor-badge" onclick="sendCommand('toggle_vdoor')">Vis Door: <span
+							id="val-vdoor">CLOSED</span></div>
+					<div id="badge-ir" class="sensor-badge">IR: <span id="val-ir">CLEAR</span></div>
+					<div id="badge-tft" class="sensor-badge">TFT Menu: <span id="val-tft">Main</span></div>
+					<div id="badge-rfid" class="sensor-badge">RFID: <span id="val-rfid">Waiting</span></div>
+					<div id="badge-mdoor" class="sensor-badge" onclick="sendCommand('toggle_mdoor')">Main Door: <span
+							id="val-mdoor">CLOSED</span></div>
 				</div>
-			</section>
 
-			<section id="main" class="wrapper style2">
-				<div class="title">Command Center</div>
-				<div class="container">
-					<div class="map-container">
-						<img src="spaceship.jpg" alt="Spaceship Deck Plan" />
-						
-						<!-- Badges corresponding to PDF locations -->
-						<div id="badge-co2" class="sensor-badge">CO2: <span id="val-co2">--</span></div>
-						<div id="badge-temp" class="sensor-badge">T: <span id="val-temp">--</span>°C H: <span id="val-hum">--</span>%</div>
-						<div id="badge-buzzer" class="sensor-badge" onclick="sendCommand('toggle_buzzer')">Buzzer: <span id="val-buzzer">OFF</span></div>
-						<div id="badge-ultra" class="sensor-badge">Ultra: <span id="val-ultra">--</span>cm</div>
-						<div id="badge-led" class="sensor-badge">LED: <span id="val-led">OFF</span></div>
-						<div id="badge-vdoor" class="sensor-badge" onclick="sendCommand('toggle_vdoor')">Vis Door: <span id="val-vdoor">CLOSED</span></div>
-						<div id="badge-ir" class="sensor-badge">IR: <span id="val-ir">CLEAR</span></div>
-						<div id="badge-tft" class="sensor-badge">TFT Menu: <span id="val-tft">Main</span></div>
-						<div id="badge-rfid" class="sensor-badge">RFID: <span id="val-rfid">Waiting</span></div>
-						<div id="badge-mdoor" class="sensor-badge" onclick="sendCommand('toggle_mdoor')">Main Door: <span id="val-mdoor">CLOSED</span></div>
-					</div>
+				<div class="control-panel">
+					<label style="color: white; margin-bottom: 20px; display: inline-block; cursor: pointer;">
+						<input type="checkbox" id="edit-mode" onchange="toggleEditMode()"
+							style="appearance: auto; -webkit-appearance: auto; display: inline-block;"> Edit Layout
+						(Drag Badges)
+					</label><br>
+					<button class="button style1" onclick="sendCommand('open_mdoor')">Open Main Door</button>
+					<button class="button style2" onclick="sendCommand('open_vdoor')">Open Visitor Door</button>
+					<button class="button style3" onclick="sendCommand('trigger_alarm')">Sound Alarm</button>
 
-					<div class="control-panel">
-						<label style="color: white; margin-bottom: 20px; display: inline-block; cursor: pointer;">
-							<input type="checkbox" id="edit-mode" onchange="toggleEditMode()" style="appearance: auto; -webkit-appearance: auto; display: inline-block;"> Edit Layout (Drag Badges)
-						</label><br>
-						<button class="button style1" onclick="sendCommand('open_mdoor')">Open Main Door</button>
-						<button class="button style2" onclick="sendCommand('open_vdoor')">Open Visitor Door</button>
-						<button class="button style3" onclick="sendCommand('trigger_alarm')">Sound Alarm</button>
-						<br><br>
-						<button class="button style1" onclick="window.location.href='/log.csv'">Download Data Log</button>
-						<button class="button style3" onclick="fetch('/clear_log').then(r => alert('Log Cleared!'))">Clear Data Log</button>
-					</div>
 				</div>
-			</section>
+			</div>
+		</section>
 
-			<section id="insights" class="wrapper style1" style="padding-top: 10px;">
-				<div style="text-align: center;">
-					<div class="title" style="font-size: 1.2em;">System Insights</div>
-					<div class="container" style="background: rgba(0,0,0,0.6); padding: 15px; border-radius: 8px; display: inline-block; border: 1px solid rgba(255,255,255,0.1); width: 80%; max-width: 600px; text-align: left;">
-						<p style="margin: 5px 0;"><strong>Air Quality:</strong> <span id="insight-aq" style="color: #4CAF50;">PENDING</span></p>
-						<p style="margin: 5px 0;"><strong>Thermal Comfort:</strong> <span id="insight-thermal" style="color: #4CAF50;">PENDING</span></p>
-						<p style="margin: 5px 0;"><strong>Security Posture:</strong> <span id="insight-sec" style="color: #4CAF50;">PENDING</span></p>
-					</div>
+		<section id="insights" class="wrapper style1" style="padding-top: 10px;">
+			<div style="text-align: center;">
+				<div class="title" style="font-size: 1.2em;">System Insights</div>
+				<div class="container"
+					style="background: rgba(0,0,0,0.6); padding: 15px; border-radius: 8px; display: inline-block; border: 1px solid rgba(255,255,255,0.1); width: 80%; max-width: 600px; text-align: left;">
+					<p style="margin: 5px 0;"><strong>Air Quality:</strong> <span id="insight-aq"
+							style="color: #4CAF50;">PENDING</span></p>
+					<p style="margin: 5px 0;"><strong>Thermal Comfort:</strong> <span id="insight-thermal"
+							style="color: #4CAF50;">PENDING</span></p>
+					<p style="margin: 5px 0;"><strong>Security Posture:</strong> <span id="insight-sec"
+							style="color: #4CAF50;">PENDING</span></p>
 				</div>
-			</section>
+			</div>
+		</section>
 
-			<section id="footer" class="wrapper">
-				<div style="text-align: center;">
-					<div class="title" style="font-size: 1.2em;">System Status</div>
-					<div class="container" style="background: rgba(0,0,0,0.6); padding: 15px; border-radius: 8px; display: inline-block; border: 1px solid rgba(255,255,255,0.1);">
-						<p id="ws-status" style="margin: 0; font-weight: bold; text-shadow: 0 0 5px rgba(0,255,0,0.5);">Connecting to Telemetry Stream...</p>
-					</div>
+		<section id="footer" class="wrapper">
+			<div style="text-align: center;">
+				<div class="title" style="font-size: 1.2em;">System Status</div>
+				<div class="container"
+					style="background: rgba(0,0,0,0.6); padding: 15px; border-radius: 8px; display: inline-block; border: 1px solid rgba(255,255,255,0.1);">
+					<p id="ws-status" style="margin: 0; font-weight: bold; text-shadow: 0 0 5px rgba(0,255,0,0.5);">
+						Connecting to Telemetry Stream...</p>
 				</div>
-			</section>
-		</div>
+			</div>
+		</section>
+	</div>
 
-		<script src="assets/js/jquery.min.js"></script>
-		<script src="assets/js/jquery.dropotron.min.js"></script>
-		<script src="assets/js/browser.min.js"></script>
-		<script src="assets/js/breakpoints.min.js"></script>
-		<script src="assets/js/util.js"></script>
-		<script src="assets/js/main.js"></script>
-		<script>
-			let ws;
-			function initWebSocket() {
-				const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-				const wsUri = `${protocol}//${window.location.host}/ws`;
-				ws = new WebSocket(wsUri);
-				
-				ws.onopen = function() {
-					document.getElementById("ws-status").innerText = "Connected to Spaceship Telemetry (WebSocket)";
-					document.getElementById("ws-status").style.color = "#00ff00";
-				};
-				
-				ws.onclose = function() {
-					document.getElementById("ws-status").innerText = "Disconnected. Reconnecting...";
-					document.getElementById("ws-status").style.color = "red";
-					setTimeout(initWebSocket, 2000);
-				};
-				
-				ws.onmessage = function(event) {
-					try {
-						const data = JSON.parse(event.data);
-						updateDashboard(data);
-					} catch(e) {
-						console.error("Invalid WS Data: ", event.data);
-					}
-				};
+	<script src="assets/js/jquery.min.js"></script>
+	<script src="assets/js/jquery.dropotron.min.js"></script>
+	<script src="assets/js/browser.min.js"></script>
+	<script src="assets/js/breakpoints.min.js"></script>
+	<script src="assets/js/util.js"></script>
+	<script src="assets/js/main.js"></script>
+	<script>
+		let ws;
+		function initWebSocket() {
+			const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+			const wsUri = `${protocol}//${window.location.host}/ws`;
+			ws = new WebSocket(wsUri);
+
+			ws.onopen = function () {
+				document.getElementById("ws-status").innerText = "Connected to Spaceship Telemetry (WebSocket)";
+				document.getElementById("ws-status").style.color = "#00ff00";
+			};
+
+			ws.onclose = function () {
+				document.getElementById("ws-status").innerText = "Disconnected. Reconnecting...";
+				document.getElementById("ws-status").style.color = "red";
+				setTimeout(initWebSocket, 2000);
+			};
+
+
+
+			ws.onmessage = function (event) {
+				try {
+					const data = JSON.parse(event.data);
+					updateDashboard(data);
+				} catch (e) {
+					console.error("Invalid WS Data: ", event.data);
+				}
+			};
+		}
+
+		function updateDashboard(data) {
+			if (data.co2 !== undefined) {
+				document.getElementById("val-co2").innerText = data.co2;
+				const badge = document.getElementById("badge-co2");
+				badge.className = "sensor-badge " + (data.co2 > 1350 ? "active-alert" : "");
+			}
+			if (data.temp !== undefined) {
+				document.getElementById("val-temp").innerText = data.temp;
+				document.getElementById("val-hum").innerText = data.hum;
+				const badge = document.getElementById("badge-temp");
+				badge.className = "sensor-badge " + (data.temp > 30 ? "active-alert" : "");
+			}
+			if (data.buzzer !== undefined) {
+				document.getElementById("val-buzzer").innerText = data.buzzer ? "ON" : "OFF";
+				document.getElementById("badge-buzzer").className = "sensor-badge " + (data.buzzer ? "active-alert" : "");
+			}
+			if (data.ultra !== undefined) {
+				document.getElementById("val-ultra").innerText = data.ultra;
+				document.getElementById("badge-ultra").className = "sensor-badge " + (data.ultra < 20 ? "active-alert" : "");
+			}
+			if (data.led !== undefined) {
+				document.getElementById("val-led").innerText = data.led ? "ON" : "OFF";
+				document.getElementById("badge-led").className = "sensor-badge " + (data.led ? "active-warn" : "");
+			}
+			if (data.vdoor !== undefined) {
+				document.getElementById("val-vdoor").innerText = data.vdoor ? "OPEN" : "CLOSED";
+				document.getElementById("badge-vdoor").className = "sensor-badge " + (data.vdoor ? "active-ok" : "");
+			}
+			if (data.ir !== undefined) {
+				document.getElementById("val-ir").innerText = data.ir ? "DETECTED" : "CLEAR";
+				document.getElementById("badge-ir").className = "sensor-badge " + (data.ir ? "active-warn" : "");
+			}
+			if (data.mdoor !== undefined) {
+				document.getElementById("val-mdoor").innerText = data.mdoor ? "OPEN" : "CLOSED";
+				document.getElementById("badge-mdoor").className = "sensor-badge " + (data.mdoor ? "active-ok" : "");
+			}
+			if (data.rfid !== undefined) {
+				document.getElementById("val-rfid").innerText = data.rfid;
+				let rfidClass = "sensor-badge";
+				if (data.rfid === "Door Opening..." || data.rfid === "AUTHORIZED") {
+					rfidClass += " active-warn";
+				} else if (data.rfid === "ACCESS DENIED" || data.rfid === "DENIED") {
+					rfidClass += " active-alert";
+				}
+				document.getElementById("badge-rfid").className = rfidClass;
+			}
+			if (data.tft !== undefined) {
+				document.getElementById("val-tft").innerText = data.tft;
 			}
 
-			function updateDashboard(data) {
-				if(data.co2 !== undefined) {
-					document.getElementById("val-co2").innerText = data.co2;
-					const badge = document.getElementById("badge-co2");
-					badge.className = "sensor-badge " + (data.co2 > 1350 ? "active-alert" : "");
-				}
-				if(data.temp !== undefined) {
-					document.getElementById("val-temp").innerText = data.temp;
-					document.getElementById("val-hum").innerText = data.hum;
-					const badge = document.getElementById("badge-temp");
-					badge.className = "sensor-badge " + (data.temp > 30 ? "active-alert" : "");
-				}
-				if(data.buzzer !== undefined) {
-					document.getElementById("val-buzzer").innerText = data.buzzer ? "ON" : "OFF";
-					document.getElementById("badge-buzzer").className = "sensor-badge " + (data.buzzer ? "active-alert" : "");
-				}
-				if(data.ultra !== undefined) {
-					document.getElementById("val-ultra").innerText = data.ultra;
-					document.getElementById("badge-ultra").className = "sensor-badge " + (data.ultra < 20 ? "active-alert" : "");
-				}
-				if(data.led !== undefined) {
-					document.getElementById("val-led").innerText = data.led ? "ON" : "OFF";
-					document.getElementById("badge-led").className = "sensor-badge " + (data.led ? "active-warn" : "");
-				}
-				if(data.vdoor !== undefined) {
-					document.getElementById("val-vdoor").innerText = data.vdoor ? "OPEN" : "CLOSED";
-					document.getElementById("badge-vdoor").className = "sensor-badge " + (data.vdoor ? "active-ok" : "");
-				}
-				if(data.ir !== undefined) {
-					document.getElementById("val-ir").innerText = data.ir ? "DETECTED" : "CLEAR";
-					document.getElementById("badge-ir").className = "sensor-badge " + (data.ir ? "active-warn" : "");
-				}
-				if(data.mdoor !== undefined) {
-					document.getElementById("val-mdoor").innerText = data.mdoor ? "OPEN" : "CLOSED";
-					document.getElementById("badge-mdoor").className = "sensor-badge " + (data.mdoor ? "active-alert" : "");
-				}
-				if(data.rfid !== undefined) {
-					document.getElementById("val-rfid").innerText = data.rfid;
-					document.getElementById("badge-rfid").className = "sensor-badge " + (data.rfid === "AUTHORIZED" ? "active-ok" : (data.rfid === "DENIED" ? "active-alert" : ""));
-				}
-				if(data.tft !== undefined) {
-					document.getElementById("val-tft").innerText = data.tft;
-				}
-
-				// --- Calculate Derived Insights ---
-				if(data.co2 !== undefined) {
-					const aqEl = document.getElementById("insight-aq");
-					if(data.co2 > 1350) { aqEl.innerText = "POOR (Ventilate Now)"; aqEl.style.color = "red"; }
-					else { aqEl.innerText = "OPTIMAL"; aqEl.style.color = "#4CAF50"; }
-				}
-				if(data.temp !== undefined) {
-					const thermEl = document.getElementById("insight-thermal");
-					if(data.temp > 35) { thermEl.innerText = "HOT WARNING"; thermEl.style.color = "orange"; }
-					else { thermEl.innerText = "COMFORTABLE"; thermEl.style.color = "#4CAF50"; }
-				}
-				if(data.vdoor !== undefined && data.mdoor !== undefined && data.ultra !== undefined) {
-					const secEl = document.getElementById("insight-sec");
-					if(data.vdoor || data.mdoor || data.ultra <= 5.0) { secEl.innerText = "BREACH / ACTIVITY DETECTED"; secEl.style.color = "orange"; }
-					else { secEl.innerText = "SECURE (Idle)"; secEl.style.color = "#4CAF50"; }
-				}
+			// --- Calculate Derived Insights ---
+			if (data.co2 !== undefined) {
+				const aqEl = document.getElementById("insight-aq");
+				if (data.co2 > 1350) { aqEl.innerText = "POOR (Ventilate Now)"; aqEl.style.color = "red"; }
+				else { aqEl.innerText = "OPTIMAL"; aqEl.style.color = "#4CAF50"; }
 			}
-
-			function sendCommand(cmd) {
-				if(ws && ws.readyState === WebSocket.OPEN) {
-					ws.send(JSON.stringify({command: cmd}));
-				}
+			if (data.temp !== undefined) {
+				const thermEl = document.getElementById("insight-thermal");
+				if (data.temp > 35) { thermEl.innerText = "HOT WARNING"; thermEl.style.color = "orange"; }
+				else { thermEl.innerText = "COMFORTABLE"; thermEl.style.color = "#4CAF50"; }
 			}
-
-			window.onload = initWebSocket;
-
-			// Draggable layout logic
-			let dragging = null;
-
-			function toggleEditMode() {
-				const isEdit = document.getElementById('edit-mode').checked;
-				document.querySelectorAll('.sensor-badge').forEach(badge => {
-					badge.style.cursor = isEdit ? 'move' : 'pointer';
-					// Temporarily disable click handlers when editing
-					if (isEdit) {
-						badge.dataset.onclick = badge.getAttribute('onclick');
-						badge.removeAttribute('onclick');
-					} else {
-						if (badge.dataset.onclick) {
-							badge.setAttribute('onclick', badge.dataset.onclick);
-						}
-					}
-				});
+			if (data.vdoor !== undefined && data.mdoor !== undefined && data.ultra !== undefined) {
+				const secEl = document.getElementById("insight-sec");
+				if (data.vdoor || data.mdoor || data.ultra <= 5.0) { secEl.innerText = "BREACH / ACTIVITY DETECTED"; secEl.style.color = "orange"; }
+				else { secEl.innerText = "SECURE (Idle)"; secEl.style.color = "#4CAF50"; }
 			}
+		}
 
+		function sendCommand(cmd) {
+			if (ws && ws.readyState === WebSocket.OPEN) {
+				ws.send(JSON.stringify({ command: cmd }));
+			}
+		}
+
+		window.onload = initWebSocket;
+
+		// Draggable layout logic
+		let dragging = null;
+
+		function toggleEditMode() {
+			const isEdit = document.getElementById('edit-mode').checked;
 			document.querySelectorAll('.sensor-badge').forEach(badge => {
-				// Load saved position
-				let savedPos = localStorage.getItem(badge.id + '-pos');
-				if (savedPos) {
-					let parts = savedPos.split(',');
-					badge.style.left = parts[0];
-					badge.style.top = parts[1];
-				}
-
-				badge.addEventListener('mousedown', e => {
-					if (!document.getElementById('edit-mode').checked) return;
-					dragging = badge;
-					e.preventDefault(); // Prevent text selection
-				});
-			});
-
-			document.addEventListener('mousemove', e => {
-				if (dragging) {
-					let container = document.querySelector('.map-container img');
-					let rect = container.getBoundingClientRect();
-					let x = ((e.clientX - rect.left) / rect.width) * 100;
-					let y = ((e.clientY - rect.top) / rect.height) * 100;
-					x = Math.max(0, Math.min(100, x));
-					y = Math.max(0, Math.min(100, y));
-					dragging.style.left = x + '%';
-					dragging.style.top = y + '%';
+				badge.style.cursor = isEdit ? 'move' : 'pointer';
+				// Temporarily disable click handlers when editing
+				if (isEdit) {
+					badge.dataset.onclick = badge.getAttribute('onclick');
+					badge.removeAttribute('onclick');
+				} else {
+					if (badge.dataset.onclick) {
+						badge.setAttribute('onclick', badge.dataset.onclick);
+					}
 				}
 			});
+		}
 
-			document.addEventListener('mouseup', () => {
-				if (dragging) {
-					localStorage.setItem(dragging.id + '-pos', dragging.style.left + ',' + dragging.style.top);
-					dragging = null;
-				}
+		document.querySelectorAll('.sensor-badge').forEach(badge => {
+			// Load saved position
+			let savedPos = localStorage.getItem(badge.id + '-pos');
+			if (savedPos) {
+				let parts = savedPos.split(',');
+				badge.style.left = parts[0];
+				badge.style.top = parts[1];
+			}
+
+			badge.addEventListener('mousedown', e => {
+				if (!document.getElementById('edit-mode').checked) return;
+				dragging = badge;
+				e.preventDefault(); // Prevent text selection
 			});
-		</script>
-	</body>
+		});
+
+		document.addEventListener('mousemove', e => {
+			if (dragging) {
+				let container = document.querySelector('.map-container img');
+				let rect = container.getBoundingClientRect();
+				let x = ((e.clientX - rect.left) / rect.width) * 100;
+				let y = ((e.clientY - rect.top) / rect.height) * 100;
+				x = Math.max(0, Math.min(100, x));
+				y = Math.max(0, Math.min(100, y));
+				dragging.style.left = x + '%';
+				dragging.style.top = y + '%';
+			}
+		});
+
+		document.addEventListener('mouseup', () => {
+			if (dragging) {
+				localStorage.setItem(dragging.id + '-pos', dragging.style.left + ',' + dragging.style.top);
+				dragging = null;
+			}
+		});
+	</script>
+</body>
+
 </html>
